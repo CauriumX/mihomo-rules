@@ -10,6 +10,22 @@ DOMAIN,evsishere.xyz
 DOMAIN,vvaassjjav.xyz
 DOMAIN,luminscdn.xyz
 
+# SupJAV ST/VOE/DOO 分发域（2026-12-31 核对补充）。
+# 注意：streamtape.com 与 dood 播放主域（dood.watch）同时被 AD-Site 收录，
+# 模板 rules 中 AD REJECT 先于本规则集生效，需在 AD 规则前加前置白名单才能真正放行。
+DOMAIN-SUFFIX,streamtape.com
+DOMAIN-SUFFIX,streamta.pe
+DOMAIN-SUFFIX,streamtape.to
+DOMAIN-SUFFIX,voe.sx
+DOMAIN-SUFFIX,voe-unblk.com
+DOMAIN-SUFFIX,voeunblk.com
+DOMAIN-SUFFIX,doodstream.com
+DOMAIN-SUFFIX,ds2play.com
+DOMAIN-SUFFIX,dsvplay.com
+DOMAIN-SUFFIX,vidara.so
+# SupJAV 播放分发域（2026-12-31 连接日志观察；DNS 暂为 NODATA，属轮换池预热域名，预置收录）
+DOMAIN-SUFFIX,leadershipframework.sbs
+
 # 123AV site and image host
 DOMAIN-SUFFIX,123av.com
 DOMAIN,icdn.123av.me
