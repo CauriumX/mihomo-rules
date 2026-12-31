@@ -120,6 +120,11 @@ jobs:
             "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.33/mihomo-linux-amd64-v1.19.33.gz"
           gunzip -f /tmp/mihomo.gz && chmod +x /tmp/mihomo
           PATH="/tmp:$PATH" python3 tools/check-overlap.py
+          /tmp/mihomo convert-ruleset domain mrs ruleset/site/Porn-Site.mrs /tmp/porn.actual
+          python3 tools/domain-text.py < ruleset/list/site/Porn-Site.list > /tmp/porn.expected
+          LC_ALL=C sort -u /tmp/porn.actual > /tmp/actual.sorted
+          LC_ALL=C sort -u /tmp/porn.expected > /tmp/expected.sorted
+          cmp /tmp/actual.sorted /tmp/expected.sorted
 
       # sing-box 规则集（.srs）：与 .mrs 同源。
       #

@@ -316,6 +316,11 @@ with open(dst, 'w', encoding='utf-8', newline='\n') as f:
     for v in out:
         f.write(v + '\n')
 PY
+    elif [ "$behavior" = domain ]; then
+        if ! python3 tools/domain-text.py < "$src" > "$plain"; then
+            rm -f "$plain"
+            return 1
+        fi
     else
         # 纯文本：去掉注释与空行
         grep -v '^#' "$src" | grep -v '^[[:space:]]*$' > "$plain" || true
@@ -390,7 +395,7 @@ fetch_sakura_mrs() {
         return 1
     fi
 
-    # .mrs → 裸域名文本，并去掉 suffix 前缀 "+."
+    # Preserve native suffix markers for standalone providers.
     if ! mihomo convert-ruleset domain mrs "$raw" "$out" 2>/dev/null; then
         bad "Sakura $category-Site 解码失败"
         rm -f "$raw"
@@ -403,7 +408,10 @@ fetch_sakura_mrs() {
         return 1
     fi
 
-    sed -i 's/^+\.//; s/^+//' "$out"
+    # Merge paths use bare domain keys. Standalone sets keep exact/suffix semantics.
+    case "$category" in
+        AD|AI) sed -i 's/^+\.//; s/^+//' "$out" ;;
+    esac
     return 0
 }
 

@@ -43,6 +43,7 @@ order:
   Netflix-Site: 30
   PayPal: 30
   Pixiv-Site: 30
+  Porn-Site: 30
   PlayStation-Site: 30   # 优先于 China（sonyentertainmentnetwork.com）
   Reddit-Site: 30
   Spotify-Site: 30
@@ -67,6 +68,9 @@ order:
 # 未在此声明的重叠会在构建时报错。
 # ---------------------------------------------------------------------------
 allowed_overlap:
+  - pair: [AD-Site, Porn-Site]
+    why: 广告和追踪域名优先拦截，其余交给 R18 分流
+
   - pair: [AD-Site, China-Site]
     why: 广告/追踪域名优先拦截，即使归属国内厂商（ad.qq.com 等）
 
