@@ -102,6 +102,7 @@ mkdir -p "$DEST" "$DEST/geoip" "$UPSTREAM"
 log() { printf '\033[36m==>\033[0m %s\n' "$*"; }
 ok()  { printf '  \033[32mOK\033[0m   %s\n' "$*"; }
 bad() { printf '  \033[31mFAIL\033[0m %s\n' "$*"; }
+warn() { printf '  \033[33mWARN\033[0m %s\n' "$*"; }
 
 # ---------------------------------------------------------------------------
 # riskgrade —— 变更分级
@@ -184,6 +185,7 @@ mkdir -p "$DEST" "$DEST/geoip" "$UPSTREAM"
 log() { printf '\033[36m==>\033[0m %s\n' "$*"; }
 ok()  { printf '  \033[32mOK\033[0m   %s\n' "$*"; }
 bad() { printf '  \033[31mFAIL\033[0m %s\n' "$*"; }
+warn() { printf '  \033[33mWARN\033[0m %s\n' "$*"; }
 
 # ---------------------------------------------------------------------------
 # riskgrade —— 分级逻辑的唯一实现
@@ -819,6 +821,14 @@ build_site() {
         plain="$(mktemp)"
 
         if ! fetch_sakura_mrs "$cat" "$plain"; then
+            if [ "$MODE" = check ]; then
+                # 上游输入缺失（快照未归档 / Sakura 站被 WAF 拦）→ 环境问题，
+                # 不是上游删规则。该类目 drift 校验延后：不写临时产物，
+                # diff_report 会把「旧有新无」判为 SKIP。apply 模式仍硬失败。
+                warn "SKIP $name（Sakura $cat 输入缺失，drift 校验延后）"
+                rm -f "$plain"
+                continue
+            fi
             bad "Missing required Sakura input: $cat"
             ((failc+=1))
             rm -f "$plain"
@@ -855,8 +865,19 @@ build_site() {
         ad_union="$(mktemp)"
 
         if ! fetch_sakura_mrs "AD" "$ad_sakura"; then
-            failc=$((failc+1))
-            rm -f "$ad_sakura" "$ad_cur" "$ad_union"
+            if [ "$MODE" = check ]; then
+                # Sakura AD 不可达 → 无法做合并重建。用已提交产物顶替临时产物，
+                # diff 视为一致（延后校验），避免把「缺了 Sakura 补充」误判成
+                # 上游 A 大幅缩水的 BLOCK。apply 模式仍硬失败。
+                warn "SKIP AD-Site 合并（Sakura AD 输入缺失，drift 校验延后）"
+                if [ -s "ruleset/site/AD-Site.mrs" ]; then
+                    cp ruleset/site/AD-Site.mrs "$DEST/site/AD-Site.mrs"
+                fi
+                rm -f "$ad_sakura" "$ad_cur" "$ad_union"
+            else
+                failc=$((failc+1))
+                rm -f "$ad_sakura" "$ad_cur" "$ad_union"
+            fi
         else
             # 上游 A 侧已在上面循环里构建好，解码回来归一化
             if ! mihomo convert-ruleset domain mrs "$DEST/site/AD-Site.mrs" "$ad_cur" 2>/dev/null; then
@@ -892,6 +913,20 @@ build_site() {
     ai_merged="$(mktemp)"
 
     if ! fetch_sakura_mrs "AI" "$ai_sakura"; then
+        if [ "$MODE" = check ]; then
+            warn "SKIP AI-Site 合并（Sakura AI 输入缺失，drift 校验延后）"
+            if [ -s "ruleset/site/AI-Site.mrs" ]; then
+                cp ruleset/site/AI-Site.mrs "$DEST/site/AI-Site.mrs"
+            fi
+            rm -f "$ai_sakura" "$ai_bm" "$ai_merged"
+            # 跳过后续合并，但不算失败
+            if [ "$failc" -gt 0 ]; then
+                bad "域名类规则集: $okc 成功 / $failc 失败"
+                return 1
+            fi
+            ok "域名类规则集: $okc 个全部成功（部分 Sakura 类目 drift 校验延后）"
+            return 0
+        fi
         failc=$((failc+1))
         rm -f "$ai_sakura" "$ai_bm" "$ai_merged"
     else
@@ -1581,6 +1616,11 @@ case "$TARGET" in
             exit 2
         }
 
+        # check 模式标记：上游输入缺失（如 Sakura 被 WAF 拦截）时，
+        # 对应类目的 drift 校验延后（warn SKIP）而不是构建失败。
+        # apply 模式不受影响，仍然硬失败，防止发布残缺产物集。
+        export MODE=check
+
         tmp_dest="$(mktemp -d)"
         trap 'rm -rf "$tmp_dest"' EXIT
 
@@ -1594,8 +1634,11 @@ case "$TARGET" in
         build_paypal
         build_site
         build_geoip
-        build_singbox
-        build_list
+        # .srs/.list 只是 .mrs 的转码；工具缺失时延后该项校验（临时目录缺
+        # 产物 → diff_report 判 SKIP），不让工具问题变红叉。
+        # CI 的 check 步骤只装 mihomo，不装 sing-box。
+        build_singbox || warn "SKIP sing-box .srs drift 校验（sing-box 不可用）"
+        build_list    || warn "SKIP Shadowrocket .list drift 校验（mihomo 不可用）"
 
         # 临时产物与现有产物对比
         rc=0

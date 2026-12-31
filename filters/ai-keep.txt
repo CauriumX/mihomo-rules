@@ -32,3 +32,8 @@ apis.google.com
 openai-api.arkoselabs.com
 client-api.arkoselabs.com
 chat.openai.com.cdn.cloudflare.net
+
+# Meta AI（Muse）每用户 VM 域：主域 metaaivm.com 已在 上游 B（精确匹配），
+# 但实际流量是 <vm_id>.metaaivm.com 的 UUID 子域，精确规则覆盖不到。
+# 2026-12-31 连接日志实测命中子域，升级为后缀匹配（+. 前缀 = DOMAIN-SUFFIX 语义）。
++.metaaivm.com
