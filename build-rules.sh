@@ -825,6 +825,15 @@ build_site() {
             continue
         fi
 
+        if [ "$name" = Porn-Site ]; then
+            if ! python3 "$repo_root/tools/domain-text.py" "$repo_root/overrides/Porn-Site.list" < "$plain" > "$plain.merged"; then
+                bad "Failed to merge Porn-Site overrides"
+                rm -f "$plain" "$plain.merged"
+                return 1
+            fi
+            mv "$plain.merged" "$plain" || return 1
+        fi
+
         if ! convert_to_mrs domain "$plain" "$DEST/site/$name.mrs"; then
             bad "$name 转换失败（Sakura 源）"
             failc=$((failc+1))

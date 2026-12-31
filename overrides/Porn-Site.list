@@ -1,0 +1,24 @@
+# Local additions to the upstream provider. Keep shared infrastructure host-specific.
+# MissAV HLS and media. AdguardTeam/AdguardFilters BaseFilter/sections/allowlist_stealth.txt
+DOMAIN-SUFFIX,surrit.com
+DOMAIN-SUFFIX,fourhoi.com
+DOMAIN-SUFFIX,nineyu.com
+
+# SupJAV player hosts. fekilooo/javbrowser docs/supjav-server-analysis.md
+DOMAIN,lk1.supremejav.com
+DOMAIN,evsishere.xyz
+DOMAIN,vvaassjjav.xyz
+DOMAIN,luminscdn.xyz
+
+# 123AV site and image host
+DOMAIN-SUFFIX,123av.com
+DOMAIN,icdn.123av.me
+
+# Netflav image hosts
+DOMAIN,n3.1025cdn.sx
+DOMAIN,n3.2024cdn.sx
+DOMAIN,n3.2025cdn.sx
+DOMAIN,n3.2026cdn.sx
+
+# JavTiful preview images
+DOMAIN,shorts.avtik.com
