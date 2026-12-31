@@ -220,8 +220,8 @@ jobs:
             --repo CauriumX/mihomo-upstream \
             --pattern 'snapshots.tar.gz' \
             --dir upstream/ 2>/dev/null || {
-              echo "SKIP: 私有仓暂无快照 Release"
-              exit 0
+              echo "Failed to download upstream snapshot"
+              exit 30
             }
           # 新增类目变更清单（mihomo-upstream 的 probe 产出；旧快照可能没有）
           gh release download \
@@ -246,6 +246,11 @@ jobs:
           set +e
           bash build-rules.sh check
           rc=$?
+
+          if [ "$rc" -gt 2 ]; then
+            echo "::error::Upstream build failed (rc=$rc). No diff was approved."
+            exit "$rc"
+          fi
 
           # 从 inventory-changes.json 提取新增类目（若上游 probe 产出了该文件）
           newcats=""
@@ -284,6 +289,7 @@ jobs:
           fi
 
           # 已通过 issue 提醒，退出码保持 0，避免每 6 小时一次的红叉噪音
+          if [ "$rc" -eq 2 ]; then exit 2; fi
           exit 0
 
       # 审核日志归档。

@@ -721,6 +721,7 @@ build_site() {
         "IntlAcademic-Site:IntlAcademic"
         "PlayStation-Site:PlayStation"
         "Spotify-Site:Spotify"
+        "Porn-Site:Porn"
     )
 
     # AD-Site 合并：上游 A 全量 + 上游 B 补仿冒域
@@ -810,7 +811,8 @@ build_site() {
         plain="$(mktemp)"
 
         if ! fetch_sakura_mrs "$cat" "$plain"; then
-            printf '  \033[33mWARN\033[0m Sakura %s 取源失败，跳过（快照可能尚未归档该类目）\n' "$cat"
+            bad "Missing required Sakura input: $cat"
+            ((failc+=1))
             rm -f "$plain"
             continue
         fi
@@ -1552,6 +1554,9 @@ case "$TARGET" in
     #   2  存在 BLOCK 级变更（幅度 > 30%）
     # -----------------------------------------------------------------------
     check)
+        # Reserve 1 and 2 for completed diff reports only.
+        set -E
+        trap 'exit 40' ERR
         require_src_rules
         command -v mihomo >/dev/null 2>&1 || {
             bad "check 模式需要 mihomo（用于解码 mrs 并对比条目）"
@@ -1578,6 +1583,7 @@ case "$TARGET" in
         # 临时产物与现有产物对比
         rc=0
         diff_report "$DEST" || rc=$?
+        trap - ERR
 
         echo ""
         if [ "$rc" -eq 0 ]; then
