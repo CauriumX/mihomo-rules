@@ -28,7 +28,7 @@
  *   2  文件缺失 / 无法解析
  */
 
-import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { argv, exit } from 'node:process';
 
@@ -135,7 +135,10 @@ export function fixAgentsMd(dir, drift) {
         }
     }
 
-    writeFileSync(agentsPath, text, 'utf8');
+    // 原子写入：先写临时文件，再 rename，避免崩溃时损坏 AGENTS.md
+    const tmpPath = agentsPath + '.tmp';
+    writeFileSync(tmpPath, text, 'utf8');
+    renameSync(tmpPath, agentsPath);
     return text;
 }
 

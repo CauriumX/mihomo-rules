@@ -84,10 +84,14 @@ A_ITEMS=(
     "ChinaIPs/ChinaIPs_IP.txt"
 )
 
-# 上游 B：AD / AI
+# 上游 B：Sakura 全部类目（必须与 build-rules.sh sakura_items 保持一致）
 B_ITEMS=(
     "AD/AD-Site.mrs"
     "AI/AI-Site.mrs"
+    "IntlAcademic/IntlAcademic-Site.mrs"
+    "PlayStation/PlayStation-Site.mrs"
+    "Spotify/Spotify-Site.mrs"
+    "Porn/Porn-Site.mrs"
 )
 
 # 上游 C：Crypto / PayPal

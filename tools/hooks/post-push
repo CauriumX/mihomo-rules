@@ -43,6 +43,14 @@ BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null)
 
 command -v node >/dev/null 2>&1 || exit 0
 
+# misub-lock.mjs 缺失是配置错误，应明确失败
+if [ ! -f "$ROOT/tools/misub-lock.mjs" ]; then
+    echo "[$(date -u +%FT%TZ)] 错误：tools/misub-lock.mjs 缺失，MiSub 锁定无法执行" >>"$ROOT/.cache/post-commit.log"
+    exit 1
+fi
+
+set -o pipefail
+
 mkdir -p "$ROOT/.cache"
 LOG="$ROOT/.cache/post-commit.log"
 PENDING="$ROOT/.cache/misub-pending"
@@ -62,7 +70,7 @@ fi
 
 echo "[$(date -u +%FT%TZ)] $SHA 已推送，开始锁定 MiSub" >>"$LOG"
 
-# 前台执行，便于看到结果
+# 前台执行，pipefail 确保 misub-lock.mjs 失败时退出码非零
 node tools/misub-lock.mjs 2>&1 | tee -a "$LOG"
 CODE=$?
 echo "[$(date -u +%FT%TZ)] $SHA 退出码 $CODE" >>"$LOG"

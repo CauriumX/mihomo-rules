@@ -56,6 +56,13 @@ def load_rules(path):
     return rules
 
 
+def yaml_escape(value):
+    """对规则值做 YAML 双引号字符串转义，防止注入"""
+    import json
+    # json.dumps 会产生完整的 JSON 字符串（含外层双引号），去掉外层引号后即为 YAML 安全字符串内容
+    return json.dumps(value, ensure_ascii=False)[1:-1]
+
+
 def build_block(rules):
     """生成标记块文本"""
     lines = [
@@ -67,7 +74,8 @@ def build_block(rules):
         '  # 由 filter-paypal-phish.py 生成，sync-inline-phish.py 注入',
     ]
     for rtype, value in rules:
-        lines.append(f'  - "{rtype},{value},REJECT"')
+        safe_value = yaml_escape(value)
+        lines.append(f'  - "{rtype},{safe_value},REJECT"')
     lines.append(END)
     return '\n'.join(lines)
 

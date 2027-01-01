@@ -1,0 +1,10 @@
+# mihomo-rules CI binary integrity checksums
+# These checksums are verified at CI time before any downloaded binary is executed.
+# Format: <sha256>  <url>
+# Update these when bumping binary versions.
+
+# mihomo binary (used by check/apply/test_routing / overlap / srs regeneration)
+132f6f3edf9a65e62f04853aed3358472e0b2b7666daa8419edfa2ddf5bb6323  https://github.com/MetaCubeX/mihomo/releases/download/v1.19.33/mihomo-linux-amd64-v1.19.33.gz
+
+# sing-box binary (used by singbox .srs regeneration)
+699a1b510aa4396b2176d32d1181920399ebf1e267835da6f3b598d0f7c24968  https://github.com/SagerNet/sing-box/releases/download/v1.14.4/sing-box-1.14.4-linux-amd64.tar.gz

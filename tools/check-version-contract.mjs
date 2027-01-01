@@ -47,9 +47,11 @@ if (!existsSync(TEMPLATE)) {
 const src = readFileSync(TEMPLATE, 'utf8');
 
 // 只检查 rule-providers 段的 url（ruleset 产物），不检查模板自身 url
-const urls = [...src.matchAll(/url:\s*"([^"]+)"/g)]
-  .map((m) => m[1])
-  .filter((u) => u.includes('/ruleset/'));
+// 支持双引号、单引号、无引号三种 YAML 字符串形式
+const urlRe = /url:\s*(?:"([^"]+)"|'([^']+)'|(\S+))/g;
+const urls = [...src.matchAll(urlRe)]
+  .map((m) => m[1] || m[2] || m[3])
+  .filter((u) => u && u.includes('/ruleset/'));
 
 if (urls.length === 0) {
   console.error('\x1b[31m错误\x1b[0m 模板内没有 ruleset URL');

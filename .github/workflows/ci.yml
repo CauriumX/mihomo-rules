@@ -97,6 +97,8 @@ jobs:
               if line and not line.startswith('#') and ',' in line:
                   entries.add(line.split(',')[1].lower())
 
+          if not entries:
+              sys.exit('PayPal 钓鱼列表为空，可能配置缺失')
           leaked = entries & official
           if leaked:
               sys.exit(f'official domains in phishing list: {sorted(leaked)}')
@@ -118,6 +120,7 @@ jobs:
           pip install --quiet pyyaml
           curl -sSL -o /tmp/mihomo.gz \
             "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.33/mihomo-linux-amd64-v1.19.33.gz"
+          echo "132f6f3edf9a65e62f04853aed3358472e0b2b7666daa8419edfa2ddf5bb6323  /tmp/mihomo.gz" | sha256sum -c -
           gunzip -f /tmp/mihomo.gz && chmod +x /tmp/mihomo
           PATH="/tmp:$PATH" python3 tools/check-overlap.py
           /tmp/mihomo convert-ruleset domain mrs ruleset/site/Porn-Site.mrs /tmp/porn.actual
@@ -137,12 +140,14 @@ jobs:
           SINGBOX_VERSION=1.14.4
           curl -sSL -o /tmp/sb.tar.gz \
             "https://github.com/SagerNet/sing-box/releases/download/v${SINGBOX_VERSION}/sing-box-${SINGBOX_VERSION}-linux-amd64.tar.gz"
+          echo "699a1b510aa4396b2176d32d1181920399ebf1e267835da6f3b598d0f7c24968  /tmp/sb.tar.gz" | sha256sum -c -
           tar xzf /tmp/sb.tar.gz -C /tmp
           export SINGBOX_BIN="/tmp/sing-box-${SINGBOX_VERSION}-linux-amd64/sing-box"
           "$SINGBOX_BIN" version
 
           curl -sSL -o /tmp/mihomo.gz \
             "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.33/mihomo-linux-amd64-v1.19.33.gz"
+          echo "132f6f3edf9a65e62f04853aed3358472e0b2b7666daa8419edfa2ddf5bb6323  /tmp/mihomo.gz" | sha256sum -c -
           gunzip -f /tmp/mihomo.gz && chmod +x /tmp/mihomo
           export PATH="/tmp:$PATH"
 
@@ -151,15 +156,20 @@ jobs:
           # singbox 只解码已有 .mrs，不访问上游；SNAPSHOT_DIR 仅用于满足脚本启动时的环境检查
           DEST_OVERRIDE=/tmp/srscheck SNAPSHOT_DIR=/tmp/nosnap SINGBOX_BIN="$SINGBOX_BIN" bash build-rules.sh singbox
           missing=0
+          mismatch=0
           for f in /tmp/srscheck/singbox/site/*.srs /tmp/srscheck/singbox/geoip/*.srs /tmp/srscheck/singbox/*.srs; do
             rel="${f#/tmp/srscheck/}"
             if [ ! -s "ruleset/$rel" ]; then
               echo "::error::缺少已提交的 ruleset/$rel（本地没跑 build-rules.sh singbox ?）"
               missing=1
+            elif ! cmp -s "$f" "ruleset/$rel"; then
+              echo "::error::ruleset/$rel 内容与重建产物不一致（重建≠已提交）"
+              mismatch=1
             fi
           done
           [ "$missing" -eq 0 ] || exit 1
-          echo "  OK  $(find /tmp/srscheck/singbox -name '*.srs' | wc -l) 个 .srs 与仓库一致"
+          [ "$mismatch" -eq 0 ] || exit 1
+          echo "  OK  $(find /tmp/srscheck/singbox -name '*.srs' | wc -l) 个 .srs 与仓库内容一致"
 
       # Shadowrocket / Surge 规则集（.list）：与 mrs 同源，纯文本。
       - name: surfboard/shadowrocket rule lists (.list) present
@@ -167,17 +177,24 @@ jobs:
           set -euo pipefail
           curl -sSL -o /tmp/mihomo.gz \
             "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.33/mihomo-linux-amd64-v1.19.33.gz"
+          echo "132f6f3edf9a65e62f04853aed3358472e0b2b7666daa8419edfa2ddf5bb6323  /tmp/mihomo.gz" | sha256sum -c -
           gunzip -f /tmp/mihomo.gz && chmod +x /tmp/mihomo
           export PATH="/tmp:$PATH"
 
           mkdir -p /tmp/nosnap
           DEST_OVERRIDE=/tmp/listcheck SNAPSHOT_DIR=/tmp/nosnap bash build-rules.sh list
           missing=0
+          mismatch=0
           for f in /tmp/listcheck/list/site/*.list /tmp/listcheck/list/geoip/*.list /tmp/listcheck/list/*.list; do
             rel="${f#/tmp/listcheck/}"
-            [ -s "ruleset/$rel" ] || { echo "::error::缺少已提交的 ruleset/$rel"; missing=1; }
+            if [ ! -s "ruleset/$rel" ]; then
+              echo "::error::缺少已提交的 ruleset/$rel"; missing=1
+            elif ! cmp -s "$f" "ruleset/$rel"; then
+              echo "::error::ruleset/$rel 内容与重建产物不一致（重建≠已提交）"; mismatch=1
+            fi
           done
           [ "$missing" -eq 0 ] || exit 1
+          [ "$mismatch" -eq 0 ] || exit 1
 
           # 纯文本格式必须是 Surge 那套（DOMAIN,/DOMAIN-SUFFIX,/IP-CIDR…），
           # 不能混进 mihomo 语法（+. 前缀）或二进制
@@ -216,6 +233,7 @@ jobs:
           # check 模式需要 mihomo 解码 .mrs 并与现有产物比对
           curl -sSL -o /tmp/mihomo.gz \
             "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.33/mihomo-linux-amd64-v1.19.33.gz"
+          echo "132f6f3edf9a65e62f04853aed3358472e0b2b7666daa8419edfa2ddf5bb6323  /tmp/mihomo.gz" | sha256sum -c -
           gunzip -f /tmp/mihomo.gz && chmod +x /tmp/mihomo
           export PATH="/tmp:$PATH"
 

@@ -1645,6 +1645,11 @@ case "$TARGET" in
         diff_report "$DEST" || rc=$?
         trap - ERR
 
+        # 检查模式也必须执行 verify 不变式：CI 路径不能绕过人工路径的产物自检
+        if [ "$rc" -le 2 ]; then
+            verify || { bad "check 模式 verify 不变式不通过"; exit 2; }
+        fi
+
         echo ""
         if [ "$rc" -eq 0 ]; then
             echo "  确认无误后执行：bash build-rules.sh apply"
